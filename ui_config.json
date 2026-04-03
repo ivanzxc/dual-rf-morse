@@ -1,0 +1,24 @@
+{
+  "radio_port": "",
+  "rf_port": "",
+  "radio_baud": 115200,
+  "rf_baud": 115200,
+  "presets": [
+    "CQ CQ DE IVAN",
+    "TEST TEST",
+    "SOS",
+    "DE IVAN K"
+  ],
+  "radios": {
+    "vhf": {
+      "wpm": 15,
+      "tone": 700,
+      "text": "CQ CQ DE IVAN"
+    },
+    "uhf": {
+      "wpm": 15,
+      "tone": 700,
+      "text": "CQ CQ DE IVAN"
+    }
+  }
+}

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Dual Morse + RF</title>
+  <style>
+    :root{--bg:#f3f0e8;--line:#111;--white:#f8f6f1;--red:#d7261e;--blue:#1f57d6;--yellow:#f2c318;--green:#198754;--off:#6c757d;--shadow:0 6px 14px rgba(0,0,0,.08)}
+    *{box-sizing:border-box} html,body{margin:0;padding:0;width:100%;height:100%;background:var(--bg);color:#111;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+    .wrap{width:min(100%,1180px);height:100dvh;margin:0 auto;padding:8px;display:grid;grid-template-rows:auto 1fr auto;gap:8px;overflow:hidden}
+    .top,.grid,.footer{display:grid;gap:8px}.top{grid-template-columns:2fr 1fr}.grid{grid-template-columns:1fr 1fr}.footer{grid-template-columns:repeat(4,1fr)}
+    .box,.foot{border:4px solid var(--line);background:var(--white);box-shadow:var(--shadow);min-width:0;min-height:0}
+    .head{padding:10px 12px;min-height:70px;display:flex;flex-direction:column;justify-content:center}.head h1{margin:0;font-size:clamp(20px,3vw,30px);font-weight:900;line-height:1}.head p{margin:5px 0 0;font-size:12px;font-weight:700}
+    .global{display:flex;align-items:center;justify-content:center;padding:10px;background:var(--yellow);font-size:clamp(12px,1.6vw,16px);font-weight:900;text-transform:uppercase;text-align:center;min-height:70px;border:4px solid var(--line);box-shadow:var(--shadow)}
+    .panel{display:grid;grid-template-rows:auto 1fr}.panel-head{display:grid;grid-template-columns:1fr 112px;border-bottom:4px solid var(--line);min-height:74px}.panel-title{padding:10px 12px;display:flex;flex-direction:column;justify-content:center;gap:6px}.panel-title h2{margin:0;font-size:clamp(24px,4vw,34px);font-weight:900;line-height:1}.tag{display:inline-block;width:max-content;max-width:100%;border:3px solid var(--line);padding:4px 8px;background:#fff;font-size:11px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .status{border-left:4px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 6px}.status.blue{background:var(--blue);color:#fff}.status.yellow{background:var(--yellow);color:#111}
+    .light{width:18px;height:18px;border:3px solid var(--line);background:var(--off)}.light.on{background:var(--green)}.status-text{font-size:11px;font-weight:900;text-transform:uppercase;text-align:center;line-height:1.05}
+    .body{padding:10px;display:grid;grid-template-rows:auto 1fr;gap:8px;min-height:0}.section-title{font-size:11px;font-weight:900;text-transform:uppercase;margin-bottom:6px}.field{display:flex;flex-direction:column;gap:6px}.field label,.mini-field label,.rf-label{font-size:10px;font-weight:900;text-transform:uppercase}.controls-2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mini-field{display:flex;flex-direction:column;gap:4px}
+    textarea,input,button,select{font:inherit} textarea{width:100%;height:54px;min-height:54px;max-height:54px;resize:none;border:3px solid var(--line);padding:8px;font-size:13px}.mini-field input,select{width:100%;height:34px;border:3px solid var(--line);padding:4px 8px;font-size:12px;font-weight:900;background:#fff}
+    .vu-panel-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.vu-panel-label,.vu-panel-value,.vu-value{font-size:11px;font-weight:900;text-transform:uppercase}.vu-panel,.vu{width:100%;height:18px;border:3px solid var(--line);background:#fff;overflow:hidden}.vu-panel-bar,.vu-bar{height:100%;width:0%;background:var(--green);transition:width .12s linear}
+    .btn-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;align-content:end} button{border:3px solid var(--line);padding:8px 6px;font-weight:900;text-transform:uppercase;cursor:pointer;background:#fff;min-height:42px;font-size:12px}.btn-blue{background:var(--blue);color:#fff}.btn-red{background:var(--red);color:#fff}.btn-yellow{background:var(--yellow)}
+    .foot{min-height:62px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:12px;font-weight:900;overflow:hidden;word-break:break-word;line-height:1.1}.red{background:var(--red);color:#fff}.blue{background:var(--blue);color:#fff}.yellow{background:var(--yellow)}
+    .conn{display:grid;grid-template-columns:1fr 1fr;gap:8px}.conn .box{padding:10px}.stack{display:flex;flex-direction:column;gap:6px}
+    @media (max-width:900px){.wrap{padding:6px;gap:6px}.top{grid-template-columns:1fr}.grid{gap:6px}.footer{grid-template-columns:1fr 1fr}.panel-head{grid-template-columns:1fr 84px;min-height:64px}.head{min-height:56px;padding:8px 10px}.global{min-height:48px}}
+    @media (max-width:430px){.wrap{padding:4px;gap:4px}.top,.grid,.footer,.conn{gap:4px}.panel-head{grid-template-columns:1fr 74px;min-height:56px}.panel-title h2{font-size:18px} textarea{height:44px;min-height:44px;max-height:44px;font-size:10px} .mini-field input,select{height:28px;font-size:10px} button{min-height:30px;font-size:9px} .foot{min-height:44px;font-size:9px}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="box head"><h1>DUAL MORSE + RF</h1><p>Un backend · dos Arduinos · un poco menos de miseria</p></div>
+    <div class="global" id="globalStatus">INICIANDO</div>
+  </div>
+
+  <div class="conn">
+    <div class="box">
+      <div class="section-title">Arduino RADIO</div>
+      <div class="stack">
+        <select id="radioPort"></select>
+        <button class="btn-blue" onclick="connectRadio()">Conectar radio</button>
+        <button onclick="disconnectRadio()">Desconectar radio</button>
+      </div>
+    </div>
+    <div class="box">
+      <div class="section-title">Arduino RF</div>
+      <div class="stack">
+        <select id="rfPort"></select>
+        <button class="btn-yellow" onclick="connectRf()">Conectar RF</button>
+        <button onclick="disconnectRf()">Desconectar RF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="box panel">
+      <div class="panel-head">
+        <div class="panel-title"><h2>VHF</h2><span class="tag" id="tag-vhf">radio=vhf</span></div>
+        <div class="status blue"><div class="light" id="dot-vhf"></div><div class="status-text" id="state-vhf">DESCONECTADO</div></div>
+      </div>
+      <div class="body">
+        <div>
+          <div class="section-title">Mensaje</div>
+          <div class="field">
+            <label for="text-vhf">Texto</label>
+            <textarea id="text-vhf">CQ CQ DE IVAN</textarea>
+            <div class="controls-2">
+              <div class="mini-field"><label for="wpm-vhf">Velocidad</label><input id="wpm-vhf" type="number" min="5" max="60" step="1" value="15"></div>
+              <div class="mini-field"><label for="tone-vhf">Tono</label><input id="tone-vhf" type="number" min="200" max="2000" step="10" value="700"></div>
+            </div>
+            <div><div class="vu-panel-top"><div class="vu-panel-label">RF general</div><div class="vu-panel-value" id="rfInfo-vhf">--</div></div><div class="vu-panel"><div class="vu-panel-bar" id="rfBar-vhf"></div></div></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-blue" onclick="sendText('vhf')">Send</button><button class="btn-yellow" onclick="stopRadio('vhf')">Stop</button>
+          <button class="btn-red" onclick="pttRadio('vhf','ON')">PTT ON</button><button onclick="pttRadio('vhf','OFF')">PTT OFF</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="box panel">
+      <div class="panel-head">
+        <div class="panel-title"><h2>UHF</h2><span class="tag" id="tag-uhf">radio=uhf</span></div>
+        <div class="status yellow"><div class="light" id="dot-uhf"></div><div class="status-text" id="state-uhf">DESCONECTADO</div></div>
+      </div>
+      <div class="body">
+        <div>
+          <div class="section-title">Mensaje</div>
+          <div class="field">
+            <label for="text-uhf">Texto</label>
+            <textarea id="text-uhf">CQ CQ DE IVAN</textarea>
+            <div class="controls-2">
+              <div class="mini-field"><label for="wpm-uhf">Velocidad</label><input id="wpm-uhf" type="number" min="5" max="60" step="1" value="15"></div>
+              <div class="mini-field"><label for="tone-uhf">Tono</label><input id="tone-uhf" type="number" min="200" max="2000" step="10" value="700"></div>
+            </div>
+            <div><div class="vu-panel-top"><div class="vu-panel-label">RF general</div><div class="vu-panel-value" id="rfInfo-uhf">--</div></div><div class="vu-panel"><div class="vu-panel-bar" id="rfBar-uhf"></div></div></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-yellow" onclick="sendText('uhf')">Send</button><button onclick="stopRadio('uhf')">Stop</button>
+          <button class="btn-red" onclick="pttRadio('uhf','ON')">PTT ON</button><button onclick="pttRadio('uhf','OFF')">PTT OFF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="foot blue" id="footRadio">RADIO: --</div>
+    <div class="foot yellow" id="footRf">RF: --</div>
+    <div class="foot white" id="footPeak">PEAK: --</div>
+    <div class="foot red" id="footActive">ACTIVO: --</div>
+  </div>
+</div>
+<script>
+async function api(path, method='GET', body){
+  const res = await fetch(path, {method, headers:{'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const data = await res.json().catch(()=>({ok:false,error:'json inválido'}));
+  if(!res.ok || data.ok===false) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+function $(id){return document.getElementById(id)}
+function setText(id, v){$(id).textContent = v}
+function setOn(id, on){$(id).classList.toggle('on', !!on)}
+function vuPercent(v){return Math.max(0, Math.min(100, (Number(v||0)/1023)*100))}
+function setVu(prefix, v){$(prefix).style.width = `${vuPercent(v)}%`}
+
+async function loadPorts(){
+  const data = await api('/api/ports');
+  const ports = data.ports || [];
+  const radioSel = $('radioPort'), rfSel = $('rfPort');
+  const fill = (sel, guess) => {
+    sel.innerHTML = '';
+    const empty = document.createElement('option'); empty.value=''; empty.textContent='Elegir puerto'; sel.appendChild(empty);
+    ports.forEach(p => { const o=document.createElement('option'); o.value=p.device; o.textContent=`${p.device} · ${p.description}`; if(p.device===guess) o.selected=true; sel.appendChild(o); });
+  };
+  fill(radioSel, data.radio_port || '');
+  fill(rfSel, data.rf_port || '');
+}
+
+async function connectRadio(){ await api('/api/connect_radio','POST',{port:$('radioPort').value, baud:115200}); }
+async function connectRf(){ await api('/api/connect_rf','POST',{port:$('rfPort').value, baud:115200}); }
+async function disconnectRadio(){ await api('/api/disconnect_radio','POST',{}); }
+async function disconnectRf(){ await api('/api/disconnect_rf','POST',{}); }
+async function sendText(radio){ await api('/api/send','POST',{radio, text:$(`text-${radio}`).value, wpm:Number($(`wpm-${radio}`).value), tone:Number($(`tone-${radio}`).value)}); }
+async function stopRadio(radio){ await api('/api/stop','POST',{radio}); }
+async function pttRadio(radio, state){ await api('/api/ptt','POST',{radio,state}); }
+
+function paintStatus(data){
+  const radio = data.radio || {}; const rf = data.rf || {}; const radios = data.radios || {};
+  setText('globalStatus', `${radio.connected ? 'RADIO OK' : 'RADIO OFF'} · ${rf.connected ? 'RF OK' : 'RF OFF'}`);
+  ['vhf','uhf'].forEach(r => {
+    const rr = radios[r] || {};
+    setOn(`dot-${r}`, !!radio.connected);
+    setText(`state-${r}`, rr.busy ? 'TX' : (rr.ptt ? 'PTT' : (radio.connected ? 'LISTO' : 'DESCONECTADO')));
+    if(document.activeElement !== $(`text-${r}`)) $(`text-${r}`).value = rr.text || $(`text-${r}`).value;
+    if(document.activeElement !== $(`wpm-${r}`)) $(`wpm-${r}`).value = rr.wpm ?? $(`wpm-${r}`).value;
+    if(document.activeElement !== $(`tone-${r}`)) $(`tone-${r}`).value = rr.tone ?? $(`tone-${r}`).value;
+  });
+  const smooth = Number(rf.smooth || 0), raw = Number(rf.raw || 0), peak = Number(rf.peak || 0);
+  setVu('rfBar-vhf', smooth); setVu('rfBar-uhf', smooth);
+  const info = rf.present ? `raw ${raw} · sm ${smooth}` : 'sin señal';
+  setText('rfInfo-vhf', info); setText('rfInfo-uhf', info);
+  setText('footRadio', `RADIO: ${radio.connected ? (radio.port || 'conectado') : 'desconectado'}`);
+  setText('footRf', `RF: ${rf.connected ? (rf.port || 'conectado') : 'desconectado'}`);
+  setText('footPeak', `PEAK: ${peak}`);
+  setText('footActive', `ACTIVO: ${radio.active_radio || '--'}`);
+}
+
+async function refresh(){
+  try{ paintStatus(await api('/api/status')); }
+  catch(e){ setText('globalStatus', `ERROR ${e.message}`); }
+}
+
+loadPorts().then(refresh);
+setInterval(refresh, 700);
+setInterval(loadPorts, 5000);
+</script>
+</body>
+</html>
